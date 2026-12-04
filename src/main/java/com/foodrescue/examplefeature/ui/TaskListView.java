@@ -1,36 +1,82 @@
 package com.foodrescue.examplefeature.ui;
 
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.grid.Grid;
+import com.foodrescue.examplefeature.Donation;
+import com.foodrescue.examplefeature.DonationService;
+import com.foodrescue.examplefeature.FoodRequestService;
+
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.IntegerField;
-import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @Route("")
 @PageTitle("Food Rescue Dashboard")
 public class TaskListView extends VerticalLayout {
 
-    private final List<Donation> donations = new ArrayList<>();
+    private final DonationService donationService;
+    private final FoodRequestService requestService;
+
     private final Grid<Donation> grid = new Grid<>();
 
     private final Paragraph totalDonations = new Paragraph("0");
     private final Paragraph totalFood = new Paragraph("0");
+    private final Paragraph totalRequests = new Paragraph("0");
+    private final Paragraph acceptedRequests = new Paragraph("0");
+    private final Paragraph pendingRequests = new Paragraph("0");
+    private final Paragraph rejectedRequests = new Paragraph("0");
 
-    public TaskListView() {
+    public TaskListView(
+            DonationService donationService,
+            FoodRequestService requestService) {
 
-        setSizeFull();
-        setPadding(true);
+        this.donationService = donationService;
+        this.requestService = requestService;
+
+        setWidthFull();
+        setPadding(false);
+        setSpacing(true);
+
         getStyle().set("background", "#f0f7f0");
+
+        // NAVIGATION BAR
+
+        H2 logo = new H2("🌿 FOOD RESCUE");
+        logo.getStyle()
+            .set("color", "#187a43")
+            .set("margin", "0");
+
+        Anchor home = new Anchor("/home", "Home");
+        Anchor dashboard = new Anchor("/", "Dashboard");
+        Anchor donate = new Anchor("/donate", "Donate Food");
+        Anchor available = new Anchor("/available", "Available Food");
+        Anchor request = new Anchor("/request", "Request Food");
+        Anchor requests = new Anchor("/requests", "Food Requests");
+        Anchor about = new Anchor("/about", "About Us");
+
+        HorizontalLayout nav = new HorizontalLayout(
+            logo, home, dashboard, donate,
+            available, request, requests, about
+        );
+
+        nav.setWidthFull();
+        nav.setAlignItems(Alignment.CENTER);
+        nav.setJustifyContentMode(JustifyContentMode.BETWEEN);
+
+        nav.getStyle()
+            .set("background", "white")
+            .set("padding", "20px 3%")
+            .set("flex-wrap", "wrap")
+            .set("gap", "15px");
+
+        // DASHBOARD HEADING
 
         H1 heading = new H1("FOOD RESCUE");
         heading.getStyle().set("color", "#187a43");
@@ -40,103 +86,62 @@ public class TaskListView extends VerticalLayout {
         );
 
         Paragraph sdg = new Paragraph(
-            "SDG 2: Zero Hunger  |  SDG 12: Responsible Consumption"
+            "SDG 2: Zero Hunger | SDG 12: Responsible Consumption"
         );
 
-        HorizontalLayout header = new HorizontalLayout(heading);
-        header.setWidthFull();
+        // BANNER IMAGE
 
-        VerticalLayout card1 = new VerticalLayout(
-            new H3("Total Donations"), totalDonations
+        Image banner = new Image(
+            "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1400&q=85",
+            "Fresh vegetables and food donation"
         );
 
-        VerticalLayout card2 = new VerticalLayout(
-            new H3("Food Quantity Saved"), totalFood
+        banner.setWidthFull();
+        banner.setHeight("230px");
+
+        banner.getStyle()
+            .set("object-fit", "cover")
+            .set("border-radius", "18px")
+            .set("margin", "15px 0");
+
+        // DONATION STATISTICS
+
+        VerticalLayout card1 = createCard(
+            "Total Donations", totalDonations
         );
 
-        HorizontalLayout cards = new HorizontalLayout(card1, card2);
-
-        H3 formTitle = new H3("ADD FOOD DONATION");
-
-        TextField foodName = new TextField("Food Name");
-        foodName.setPlaceholder("Example: Rice");
-
-        ComboBox<String> category = new ComboBox<>("Food Category");
-        category.setItems(
-            "Cooked Food",
-            "Fruits",
-            "Vegetables",
-            "Bakery",
-            "Packaged Food"
+        VerticalLayout card2 = createCard(
+            "Remaining Food Quantity", totalFood
         );
 
-        IntegerField quantity = new IntegerField("Quantity (Packets)");
-        quantity.setMin(1);
-        quantity.setValue(1);
+        // REQUEST STATISTICS
 
-        TextField donor = new TextField("Donor Organisation");
-        donor.setPlaceholder("Example: College Canteen");
-
-        TextField expiry = new TextField("Expiry Time");
-        expiry.setPlaceholder("Example: 8 PM");
-
-        Button addButton = new Button("ADD DONATION");
-
-        addButton.getStyle()
-            .set("background", "#187a43")
-            .set("color", "white");
-
-        addButton.addClickListener(event -> {
-
-            if (foodName.isEmpty() || category.isEmpty()
-                    || quantity.getValue() == null
-                    || quantity.getValue() <= 0
-                    || donor.isEmpty() || expiry.isEmpty()) {
-
-                com.vaadin.flow.component.notification.Notification
-                    .show("Please fill all fields correctly!");
-
-                return;
-            }
-
-            Donation donation = new Donation(
-                foodName.getValue(),
-                category.getValue(),
-                quantity.getValue(),
-                donor.getValue(),
-                expiry.getValue()
-            );
-
-            donations.add(donation);
-            grid.setItems(donations);
-
-            totalDonations.setText(
-                String.valueOf(donations.size())
-            );
-
-            int total = donations.stream()
-                .mapToInt(Donation::getQuantity)
-                .sum();
-
-            totalFood.setText(total + " packets");
-
-            com.vaadin.flow.component.notification.Notification
-                .show("Food donation added successfully!");
-
-            foodName.clear();
-            category.clear();
-            quantity.setValue(1);
-            donor.clear();
-            expiry.clear();
-        });
-
-        HorizontalLayout row1 = new HorizontalLayout(
-            foodName, category, quantity
+        VerticalLayout card3 = createCard(
+            "Total Requests", totalRequests
         );
 
-        HorizontalLayout row2 = new HorizontalLayout(
-            donor, expiry
+        VerticalLayout card4 = createCard(
+            "Accepted Requests", acceptedRequests
         );
+
+        VerticalLayout card5 = createCard(
+            "Pending Requests", pendingRequests
+        );
+
+        VerticalLayout card6 = createCard(
+            "Rejected Requests", rejectedRequests
+        );
+
+        HorizontalLayout cards = new HorizontalLayout(
+            card1, card2, card3, card4, card5, card6
+        );
+
+        cards.setWidthFull();
+        cards.getStyle()
+            .set("flex-wrap", "wrap")
+            .set("gap", "15px");
+
+        // DONATION TABLE
 
         grid.addColumn(Donation::getFoodName)
             .setHeader("Food Name");
@@ -150,7 +155,7 @@ public class TaskListView extends VerticalLayout {
         grid.addColumn(Donation::getDonor)
             .setHeader("Donor");
 
-        grid.addColumn(Donation::getExpiry)
+        grid.addColumn(Donation::getExpiryTime)
             .setHeader("Expiry");
 
         grid.addColumn(Donation::getStatus)
@@ -158,63 +163,95 @@ public class TaskListView extends VerticalLayout {
 
         grid.setWidthFull();
 
+        // REFRESH BUTTON
+
+        Button refresh = new Button(
+            "Refresh Dashboard",
+            event -> {
+                refreshDashboard();
+                com.vaadin.flow.component.notification.Notification
+                    .show("Dashboard updated!");
+            }
+        );
+
         H3 tableTitle = new H3("AVAILABLE FOOD DONATIONS");
 
+        refreshDashboard();
+
         add(
-            header,
+            nav,
+            heading,
             subtitle,
+            banner,
             sdg,
             cards,
-            formTitle,
-            row1,
-            row2,
-            addButton,
+            refresh,
             tableTitle,
             grid
         );
+
+        getStyle().set("padding", "20px");
     }
 
-    public static class Donation {
+    // STATISTICS CARD DESIGN
 
-        private String foodName;
-        private String category;
-        private int quantity;
-        private String donor;
-        private String expiry;
-        private String status = "Available";
+    private VerticalLayout createCard(
+            String title, Paragraph value) {
 
-        public Donation(String foodName, String category,
-                        int quantity, String donor, String expiry) {
+        H3 heading = new H3(title);
 
-            this.foodName = foodName;
-            this.category = category;
-            this.quantity = quantity;
-            this.donor = donor;
-            this.expiry = expiry;
-        }
+        value.getStyle()
+            .set("font-size", "25px")
+            .set("font-weight", "bold")
+            .set("color", "#187a43");
 
-        public String getFoodName() {
-            return foodName;
-        }
+        VerticalLayout card = new VerticalLayout(
+            heading, value
+        );
 
-        public String getCategory() {
-            return category;
-        }
+        card.setWidth("200px");
 
-        public int getQuantity() {
-            return quantity;
-        }
+        card.getStyle()
+            .set("background", "white")
+            .set("padding", "20px")
+            .set("border-radius", "15px")
+            .set("box-shadow", "0 3px 12px #dddddd");
 
-        public String getDonor() {
-            return donor;
-        }
+        return card;
+    }
 
-        public String getExpiry() {
-            return expiry;
-        }
+    // REFRESH DASHBOARD DATA
 
-        public String getStatus() {
-            return status;
-        }
+    private void refreshDashboard() {
+
+        var donations = donationService.getAllDonations();
+
+        grid.setItems(donations);
+
+        totalDonations.setText(
+            String.valueOf(donations.size())
+        );
+
+        int total = donations.stream()
+            .mapToInt(Donation::getQuantity)
+            .sum();
+
+        totalFood.setText(total + " packets");
+
+        totalRequests.setText(
+            String.valueOf(requestService.getTotalRequests())
+        );
+
+        acceptedRequests.setText(
+            String.valueOf(requestService.getAcceptedRequests())
+        );
+
+        pendingRequests.setText(
+            String.valueOf(requestService.getPendingRequests())
+        );
+
+        rejectedRequests.setText(
+            String.valueOf(requestService.getRejectedRequests())
+        );
     }
 }
