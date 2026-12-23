@@ -23,7 +23,7 @@ public class FoodRequestService {
     }
 
     public FoodRequest saveRequest(FoodRequest request) {
-        request.setStatus("Pending");
+        request.setStatus(RequestStatus.PENDING.getLabel());
         return repository.save(request);
     }
 
@@ -42,22 +42,22 @@ public class FoodRequestService {
 
         FoodRequest request = repository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Request not found."));
+                        new ResourceNotFoundException("Request not found: " + id));
 
-        if (!"Pending".equalsIgnoreCase(request.getStatus())) {
+        if (!RequestStatus.PENDING.getLabel().equalsIgnoreCase(request.getStatus())) {
             return "This request has already been processed.";
         }
 
-        boolean allocated = donationService.allocateFood(
-                request.getFoodName(),
-                request.getQuantity()
-        );
-
-        if (!allocated) {
-            return "Cannot accept request. Food is expired, unavailable, or quantity is insufficient.";
+        try {
+            donationService.allocateOrThrow(
+                    request.getFoodName(),
+                    request.getQuantity()
+            );
+        } catch (InsufficientStockException e) {
+            return e.getMessage();
         }
 
-        request.setStatus("Accepted");
+        request.setStatus(RequestStatus.ACCEPTED.getLabel());
         repository.save(request);
 
         return "Request accepted successfully!";
@@ -68,13 +68,13 @@ public class FoodRequestService {
 
         FoodRequest request = repository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Request not found."));
+                        new ResourceNotFoundException("Request not found: " + id));
 
-        if (!"Pending".equalsIgnoreCase(request.getStatus())) {
+        if (!RequestStatus.PENDING.getLabel().equalsIgnoreCase(request.getStatus())) {
             return "This request has already been processed.";
         }
 
-        request.setStatus("Rejected");
+        request.setStatus(RequestStatus.REJECTED.getLabel());
         repository.save(request);
 
         return "Request rejected successfully.";
@@ -84,7 +84,7 @@ public class FoodRequestService {
         adminSession.requireAdmin();
         FoodRequest request = repository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Request not found."));
+                        new ResourceNotFoundException("Request not found: " + id));
 
         request.setStatus(status);
         repository.save(request);
@@ -95,20 +95,20 @@ public class FoodRequestService {
     }
 
     public long getAcceptedRequests() {
-        return repository.findAll().stream()
-                .filter(r -> "Accepted".equalsIgnoreCase(r.getStatus()))
-                .count();
+        return countByStatus(RequestStatus.ACCEPTED);
     }
 
     public long getPendingRequests() {
-        return repository.findAll().stream()
-                .filter(r -> "Pending".equalsIgnoreCase(r.getStatus()))
-                .count();
+        return countByStatus(RequestStatus.PENDING);
     }
 
     public long getRejectedRequests() {
+        return countByStatus(RequestStatus.REJECTED);
+    }
+
+    public long countByStatus(RequestStatus status) {
         return repository.findAll().stream()
-                .filter(r -> "Rejected".equalsIgnoreCase(r.getStatus()))
+                .filter(r -> status.getLabel().equalsIgnoreCase(r.getStatus()))
                 .count();
     }
 }

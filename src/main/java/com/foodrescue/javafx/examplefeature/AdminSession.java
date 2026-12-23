@@ -29,7 +29,7 @@ public class AdminSession {
 
     public void requireAdmin() {
         if (!loggedIn) {
-            throw new IllegalStateException("Only the admin can do this.");
+            throw new UnauthorizedAdminException();
         }
     }
 }

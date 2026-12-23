@@ -2,18 +2,11 @@ package com.foodrescue.javafx.examplefeature;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import jakarta.persistence.Id;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Column;
 
 @Entity
 @Table(name = "donations")
-public class Donation {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+public class Donation extends BaseRecord {
 
     @Column(name = "food_name")
     private String foodName;
@@ -27,13 +20,13 @@ public class Donation {
     @Column(name = "expiry_time")
     private String expiryTime;
 
-    private String status = "Available";
-
     public Donation() {
+        super(DonationStatus.AVAILABLE.getLabel());
     }
 
     public Donation(String foodName, String category,
                     int quantity, String donor, String expiryTime) {
+        super(DonationStatus.AVAILABLE.getLabel());
         this.foodName = foodName;
         this.category = category;
         this.quantity = quantity;
@@ -41,12 +34,10 @@ public class Donation {
         this.expiryTime = expiryTime;
     }
 
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
+    @Override
+    public String getSummary() {
+        return String.format("%s (%s) - %d units by %s [%s]",
+                foodName, category, quantity, donor, getStatus());
     }
 
     public String getFoodName() {
@@ -87,13 +78,5 @@ public class Donation {
 
     public void setExpiryTime(String expiryTime) {
         this.expiryTime = expiryTime;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
     }
 }

@@ -3,6 +3,7 @@ package com.foodrescue.javafx.examplefeature.ui;
 import com.foodrescue.javafx.FoodRescueFX;
 import com.foodrescue.javafx.examplefeature.Donation;
 import com.foodrescue.javafx.examplefeature.DonationService;
+import com.foodrescue.javafx.examplefeature.FoodCategory;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -49,13 +50,7 @@ public class DonateScreen extends BorderPane {
         foodNameField.setPromptText("Enter food name");
 
         categoryBox = new ComboBox<>();
-        categoryBox.getItems().addAll(
-                "Vegetables",
-                "Fruits",
-                "Bakery",
-                "Cooked Food",
-                "Other"
-        );
+        categoryBox.getItems().addAll(FoodCategory.labels());
         categoryBox.setPromptText("Select food category");
         categoryBox.setMaxWidth(Double.MAX_VALUE);
 

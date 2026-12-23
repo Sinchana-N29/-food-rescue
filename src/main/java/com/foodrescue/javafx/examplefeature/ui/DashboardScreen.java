@@ -4,8 +4,11 @@ package com.foodrescue.javafx.examplefeature.ui;
 import com.foodrescue.javafx.FoodRescueFX;
 import com.foodrescue.javafx.examplefeature.Donation;
 import com.foodrescue.javafx.examplefeature.DonationService;
+import com.foodrescue.javafx.examplefeature.FoodCategory;
 import com.foodrescue.javafx.examplefeature.FoodRequest;
 import com.foodrescue.javafx.examplefeature.FoodRequestService;
+import com.foodrescue.javafx.examplefeature.JdbcDonationDao;
+import com.foodrescue.javafx.examplefeature.ReportExporter;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -17,8 +20,12 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.stage.FileChooser;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 public class DashboardScreen extends BorderPane {
 
@@ -28,6 +35,8 @@ public class DashboardScreen extends BorderPane {
 
     private final DonationService donationService;
     private final FoodRequestService requestService;
+    private final ReportExporter reportExporter;
+    private final JdbcDonationDao jdbcDonationDao;
 
     private Label totalDonationsValue;
     private Label remainingFoodValue;
@@ -45,11 +54,14 @@ public class DashboardScreen extends BorderPane {
     private ProgressBar rejectedBar;
 
     private TableView<Donation> table;
+    private FlowPane categoryStockPane;
 
     public DashboardScreen() {
 
         donationService = FoodRescueFX.getBean(DonationService.class);
         requestService = FoodRescueFX.getBean(FoodRequestService.class);
+        reportExporter = FoodRescueFX.getBean(ReportExporter.class);
+        jdbcDonationDao = FoodRescueFX.getBean(JdbcDonationDao.class);
 
         setStyle(
                 "-fx-background-color: " + BACKGROUND + ";" +
@@ -210,6 +222,29 @@ public class DashboardScreen extends BorderPane {
 
         stylePanel(analytics);
 
+        // CATEGORY STOCK REPORT (JDBC PreparedStatement + GROUP BY)
+
+        VBox categoryReport = new VBox(14);
+        Label categoryReportTitle = new Label("Available Stock by Category");
+        categoryReportTitle.setFont(Font.font("Arial", FontWeight.BOLD, 23));
+        categoryReportTitle.setTextFill(Color.web(DARK_GREEN));
+
+        Label categoryReportSubtitle = new Label(
+                "Live category totals queried via JDBC PreparedStatement (GROUP BY category)."
+        );
+        categoryReportSubtitle.setFont(Font.font("Arial", 15));
+        categoryReportSubtitle.setTextFill(Color.web("#647568"));
+
+        categoryStockPane = new FlowPane(14, 14);
+        categoryStockPane.setAlignment(Pos.CENTER_LEFT);
+
+        categoryReport.getChildren().addAll(
+                categoryReportTitle,
+                categoryReportSubtitle,
+                categoryStockPane
+        );
+        stylePanel(categoryReport);
+
         // DONATION TABLE
 
         Label tableTitle = new Label(
@@ -287,7 +322,7 @@ public class DashboardScreen extends BorderPane {
                 )
         );
 
-        table.getColumns().addAll(
+        table.getColumns().addAll(List.of(
                 idColumn,
                 foodColumn,
                 categoryColumn,
@@ -295,7 +330,7 @@ public class DashboardScreen extends BorderPane {
                 donorColumn,
                 expiryColumn,
                 statusColumn
-        );
+        ));
 
         table.setColumnResizePolicy(
                 TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN
@@ -307,7 +342,7 @@ public class DashboardScreen extends BorderPane {
                 new Label("No food donations available yet.")
         );
 
-        // REFRESH BUTTON
+        // REFRESH & EXPORT BUTTONS
 
         Button refresh = new Button("↻ Refresh Dashboard");
 
@@ -326,6 +361,23 @@ public class DashboardScreen extends BorderPane {
 
         refresh.setOnAction(event -> refreshDashboard());
 
+        Button exportCsv = new Button("Export CSV Report");
+        exportCsv.setFont(Font.font("Arial", FontWeight.BOLD, 14));
+        exportCsv.setTextFill(Color.web(DARK_GREEN));
+        exportCsv.setCursor(Cursor.HAND);
+        exportCsv.setStyle(
+                "-fx-background-color: white;" +
+                "-fx-border-color: " + GREEN + ";" +
+                "-fx-border-width: 2;" +
+                "-fx-border-radius: 10;" +
+                "-fx-background-radius: 10;" +
+                "-fx-padding: 10 20;"
+        );
+        exportCsv.setOnAction(event -> exportDonationsCsv());
+
+        HBox actionButtons = new HBox(14, refresh, exportCsv);
+        actionButtons.setAlignment(Pos.CENTER_LEFT);
+
         // MAIN CONTENT
 
         content.getChildren().addAll(
@@ -334,7 +386,8 @@ public class DashboardScreen extends BorderPane {
                 welcome,
                 cards,
                 analytics,
-                refresh,
+                categoryReport,
+                actionButtons,
                 tableTitle,
                 table
         );
@@ -548,6 +601,43 @@ public class DashboardScreen extends BorderPane {
                     FXCollections.observableArrayList(donations)
             );
 
+            // UPDATE CATEGORY STOCK SUMMARY VIA JDBC PREPARED STATEMENT
+
+            categoryStockPane.getChildren().clear();
+            Map<String, Integer> categoryTotals =
+                    jdbcDonationDao.getTotalAvailableQuantityByCategory();
+
+            if (categoryTotals.isEmpty()) {
+                Label empty = new Label("No available stock recorded yet.");
+                empty.setTextFill(Color.web("#647568"));
+                categoryStockPane.getChildren().add(empty);
+            } else {
+                for (Map.Entry<String, Integer> entry : categoryTotals.entrySet()) {
+                    VBox chip = new VBox(4);
+                    chip.setPadding(new Insets(12, 18, 12, 18));
+                    chip.setAlignment(Pos.CENTER);
+                    chip.setStyle(
+                            "-fx-background-color: #eef7f0;" +
+                            "-fx-background-radius: 12;" +
+                            "-fx-border-color: #cde6d3;" +
+                            "-fx-border-radius: 12;"
+                    );
+
+                    Label catLabel = new Label(
+                            entry.getKey() == null ? FoodCategory.OTHER.getLabel() : entry.getKey()
+                    );
+                    catLabel.setFont(Font.font("Arial", FontWeight.BOLD, 13));
+                    catLabel.setTextFill(Color.web(DARK_GREEN));
+
+                    Label qtyLabel = new Label(entry.getValue() + " units");
+                    qtyLabel.setFont(Font.font("Arial", FontWeight.BOLD, 16));
+                    qtyLabel.setTextFill(Color.web(GREEN));
+
+                    chip.getChildren().addAll(catLabel, qtyLabel);
+                    categoryStockPane.getChildren().add(chip);
+                }
+            }
+
         } catch (Exception e) {
 
             Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -566,6 +656,38 @@ public class DashboardScreen extends BorderPane {
             alert.showAndWait();
 
             e.printStackTrace();
+        }
+    }
+
+    // EXPORT CSV REPORT (FILE I/O)
+
+    private void exportDonationsCsv() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Export Food Donations Report");
+        chooser.setInitialFileName("food_donations_report.csv");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("CSV Files", "*.csv")
+        );
+
+        File selected = chooser.showSaveDialog(getScene() == null ? null : getScene().getWindow());
+        if (selected == null) {
+            return;
+        }
+
+        try {
+            List<Donation> donations = donationService.getAllDonations();
+            reportExporter.exportDonations(donations, selected.toPath());
+            Alert info = new Alert(Alert.AlertType.INFORMATION);
+            info.setTitle("Export Successful");
+            info.setHeaderText(null);
+            info.setContentText("Report saved to:\n" + selected.getAbsolutePath());
+            info.showAndWait();
+        } catch (IOException | RuntimeException e) {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Export Error");
+            alert.setHeaderText("Unable to export CSV report.");
+            alert.setContentText(e.getMessage());
+            alert.showAndWait();
         }
     }
 

@@ -4,6 +4,7 @@ import com.foodrescue.javafx.FoodRescueFX;
 import com.foodrescue.javafx.examplefeature.AdminSession;
 import com.foodrescue.javafx.examplefeature.Donation;
 import com.foodrescue.javafx.examplefeature.DonationService;
+import com.foodrescue.javafx.examplefeature.FoodCategory;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -54,14 +55,8 @@ public class AvailableFoodScreen extends BorderPane {
                 "-fx-background-radius: 8; -fx-padding: 10;"
         );
 
-        categoryFilter.getItems().addAll(
-                "All Categories",
-                "Vegetables",
-                "Fruits",
-                "Bakery",
-                "Cooked Food",
-                "Other"
-        );
+        categoryFilter.getItems().add("All Categories");
+        categoryFilter.getItems().addAll(FoodCategory.labels());
 
         categoryFilter.setValue("All Categories");
 
