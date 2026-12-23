@@ -11,12 +11,15 @@ public class FoodRequestService {
 
     private final FoodRequestRepository repository;
     private final DonationService donationService;
+    private final AdminSession adminSession;
 
     public FoodRequestService(
             FoodRequestRepository repository,
-            DonationService donationService) {
+            DonationService donationService,
+            AdminSession adminSession) {
         this.repository = repository;
         this.donationService = donationService;
+        this.adminSession = adminSession;
     }
 
     public FoodRequest saveRequest(FoodRequest request) {
@@ -29,11 +32,13 @@ public class FoodRequestService {
     }
 
     public void deleteRequest(int id) {
+        adminSession.requireAdmin();
         repository.deleteById(id);
     }
 
     @Transactional
     public String acceptRequest(int id) {
+        adminSession.requireAdmin();
 
         FoodRequest request = repository.findById(id)
                 .orElseThrow(() ->
@@ -59,6 +64,7 @@ public class FoodRequestService {
     }
 
     public String rejectRequest(int id) {
+        adminSession.requireAdmin();
 
         FoodRequest request = repository.findById(id)
                 .orElseThrow(() ->
@@ -75,6 +81,7 @@ public class FoodRequestService {
     }
 
     public void updateStatus(int id, String status) {
+        adminSession.requireAdmin();
         FoodRequest request = repository.findById(id)
                 .orElseThrow(() ->
                         new RuntimeException("Request not found."));

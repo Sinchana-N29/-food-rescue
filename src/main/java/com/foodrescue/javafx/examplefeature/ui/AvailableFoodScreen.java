@@ -1,6 +1,7 @@
 package com.foodrescue.javafx.examplefeature.ui;
 
 import com.foodrescue.javafx.FoodRescueFX;
+import com.foodrescue.javafx.examplefeature.AdminSession;
 import com.foodrescue.javafx.examplefeature.Donation;
 import com.foodrescue.javafx.examplefeature.DonationService;
 
@@ -292,9 +293,12 @@ public class AvailableFoodScreen extends BorderPane {
                 category,
                 quantity,
                 donor,
-                expiry,
-                deleteButton
+                expiry
         );
+
+        if (FoodRescueFX.getBean(AdminSession.class).isAdmin()) {
+            card.getChildren().add(deleteButton);
+        }
 
         return card;
     }

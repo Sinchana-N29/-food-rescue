@@ -5,6 +5,11 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.PasswordField;
+import com.foodrescue.javafx.examplefeature.AdminSession;
 import javafx.scene.layout.HBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -73,6 +78,54 @@ public class NavigationBar {
             nav.getChildren().add(button);
         }
 
+        AdminSession session = FoodRescueFX.getBean(AdminSession.class);
+        Button adminButton = new Button(
+                session.isAdmin() ? "Admin Logout" : "Admin Login");
+        adminButton.setStyle(
+                "-fx-background-color: #187a43; -fx-text-fill: white;" +
+                "-fx-font-weight: bold; -fx-background-radius: 8;");
+        adminButton.setOnAction(e -> {
+            if (session.isAdmin()) {
+                session.logout();
+            } else if (!askPassword(session)) {
+                return;
+            }
+            // reload the current page so admin buttons appear or disappear
+            FoodRescueFX.showPage(pageKey(activePage));
+        });
+        nav.getChildren().add(adminButton);
+
         return nav;
+    }
+
+    private static boolean askPassword(AdminSession session) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Admin Login");
+        dialog.setHeaderText("Enter the admin password");
+        PasswordField field = new PasswordField();
+        dialog.getDialogPane().setContent(field);
+        dialog.getDialogPane().getButtonTypes()
+                .addAll(ButtonType.OK, ButtonType.CANCEL);
+
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return false;
+        }
+        if (session.login(field.getText())) {
+            return true;
+        }
+        new Alert(Alert.AlertType.ERROR, "Wrong password.").showAndWait();
+        return false;
+    }
+
+    private static String pageKey(String page) {
+        return switch (page) {
+            case "Dashboard" -> "dashboard";
+            case "Donate Food" -> "donate";
+            case "Available Food" -> "available";
+            case "Request Food" -> "request";
+            case "Food Requests" -> "foodrequests";
+            case "About Us" -> "about";
+            default -> "home";
+        };
     }
 }

@@ -1,6 +1,7 @@
 package com.foodrescue.javafx.examplefeature.ui;
 
 import com.foodrescue.javafx.FoodRescueFX;
+import com.foodrescue.javafx.examplefeature.AdminSession;
 import com.foodrescue.javafx.examplefeature.FoodRequest;
 import com.foodrescue.javafx.examplefeature.FoodRequestService;
 
@@ -201,7 +202,8 @@ public class FoodRequestsScreen extends VBox {
                 status
         );
 
-        if ("Pending".equalsIgnoreCase(currentStatus)) {
+        if ("Pending".equalsIgnoreCase(currentStatus)
+                && FoodRescueFX.getBean(AdminSession.class).isAdmin()) {
 
             Button acceptButton = new Button("Accept");
             Button rejectButton = new Button("Reject");

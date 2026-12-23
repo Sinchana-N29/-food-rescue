@@ -13,8 +13,12 @@ public class DonationService {
 
     private final DonationRepository repository;
 
-    public DonationService(DonationRepository repository) {
+    private final AdminSession adminSession;
+
+    public DonationService(DonationRepository repository,
+                           AdminSession adminSession) {
         this.repository = repository;
+        this.adminSession = adminSession;
     }
 
     private boolean isValidAndNotExpired(String expiry) {
@@ -56,6 +60,7 @@ public class DonationService {
     }
 
     public void deleteDonation(int id) {
+        adminSession.requireAdmin();
         repository.deleteById(id);
     }
 
